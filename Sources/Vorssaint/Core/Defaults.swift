@@ -1057,6 +1057,13 @@ enum DefaultsKey {
     static let simulateUpdate = "simulateUpdate"
     static let simulateBetaUI = "simulateBetaUI"
 
+    // Added by this fork, not upstream. Milliseconds, 0 means off.
+    // See CustomFeaturesSupport for the defaults and the allowed range.
+    static let customPanelOpenDelay = "customPanelOpenDelay"       // pointer rests on the menu bar icon, panel opens
+    static let customSectionHoverDelay = "customSectionHoverDelay" // pointer rests on a section icon, section switches
+    static let customRowHoverDelay = "customRowHoverDelay"         // pointer rests on a utility row, its tool opens beside the panel
+    static let customPanelCloseDelay = "customPanelCloseDelay"     // pointer leaves a hover opened panel, panel closes
+
     /// Features hub availability layer, one key per AppFeature raw value.
     /// Registered true: unavailable features vanish from every surface and
     /// hold no resources, without ever touching their own enable keys.
@@ -2121,6 +2128,11 @@ enum Defaults {
         DefaultsKey.windowLayoutShortcutBottomCenterSixth: WindowLayoutAction.clearedShortcutStorageValue,
         DefaultsKey.windowLayoutShortcutBottomRightSixth: WindowLayoutAction.clearedShortcutStorageValue,
         DefaultsKey.windowLayoutShortcutFullScreen: WindowLayoutAction.clearedShortcutStorageValue,
+        // Added by this fork, not upstream.
+        DefaultsKey.customPanelOpenDelay: CustomFeaturesSupport.defaultPanelOpenDelay,
+        DefaultsKey.customSectionHoverDelay: CustomFeaturesSupport.defaultSectionDelay,
+        DefaultsKey.customRowHoverDelay: CustomFeaturesSupport.defaultRowDelay,
+        DefaultsKey.customPanelCloseDelay: CustomFeaturesSupport.defaultPanelCloseDelay,
     ]
 
     static func register(in defaults: UserDefaults = .standard) {
