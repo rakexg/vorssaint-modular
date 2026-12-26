@@ -80,6 +80,22 @@ struct SettingsDirectoryItem: Identifiable {
 /// keywords. The sidebar draws its tool list from these pages; the command bar
 /// searches them. One list, so a page added here is findable everywhere.
 enum SettingsDirectory {
+    /// Added by this fork. `sidebarSections` numbers sections by their place
+    /// in `sections()` and then hardcodes ids above that count for the groups
+    /// it rearranges (6, 7, 8). A section numbered by position would collide
+    /// with those the moment the list grows, so this one is built by hand with
+    /// an id far outside the range upstream can reach.
+    private static let customFeaturesSectionID = 900
+    private static let customFeaturesTitle = "Custom Features"
+
+    /// One row per feature this fork adds, in the order they should appear.
+    private static var customFeatureRows: [SettingsSidebarItem] {
+        [SettingsSidebarItem(id: .setting(.customHover),
+                             destination: FeatureSettingsDestination(.customFeatures,
+                                                                     sectionAnchor: .customHover),
+                             title: "Hover", icon: "cursorarrow.rays")]
+    }
+
     /// Shared pages whose tools cover the page without a separate overview row.
     private static let toolOnlyPages: Set<SettingsPage> = [
         .energy, .mouse, .switcher, .dock, .clipboard, .cutPaste, .quickTools, .screenshot,
@@ -172,8 +188,15 @@ enum SettingsDirectory {
             SettingsSidebarSection(id: 8, title: hub.groupMouseKeyboard, items: byGroup.mouseKeyboard),
             SettingsSidebarSection(id: 2, title: categories.files, items: rows(2) + byGroup.files),
         ]
-        let remaining = grouped.filter { ![0, 1, 2, 4].contains($0.id) }
-        return [featured[0]] + featured.dropFirst().filter { !$0.items.isEmpty } + remaining
+        // The fork's own section is rebuilt below, so drop the positional copy.
+        let remaining = grouped.filter {
+            ![0, 1, 2, 4].contains($0.id)
+                && $0.items.first?.destination.page != .customFeatures
+        }
+        let custom = SettingsSidebarSection(id: customFeaturesSectionID,
+                                            title: customFeaturesTitle,
+                                            items: customFeatureRows)
+        return [featured[0]] + featured.dropFirst().filter { !$0.items.isEmpty } + remaining + [custom]
     }
 
     static func sidebarItems(_ s: Strings,
@@ -655,6 +678,16 @@ enum SettingsDirectory {
                 SettingsDirectoryItem(page: .releaseNotes, title: s.tabReleaseNotes, icon: "sparkles"),
                 SettingsDirectoryItem(page: .support, title: s.tabSupport, icon: "heart.fill",
                                       keywords: [s.donateButton, s.supportIntroStarButton]),
+            ]),
+            // Added by this fork, last so upstream's own list keeps its shape.
+            // The sidebar rebuilds this section by hand; the entry here is what
+            // makes it findable from search and the command bar.
+            // English on purpose, see CustomFeaturesSettings.
+            ("Custom Features", [
+                SettingsDirectoryItem(page: .customFeatures, title: "Hover",
+                                      icon: "cursorarrow.rays",
+                                      keywords: ["hover", "custom features", "menu panel hover",
+                                                 "dwell", "delay"]),
             ]),
         ]
     }

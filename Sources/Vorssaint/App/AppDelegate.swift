@@ -138,9 +138,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
         statusController = StatusItemController()
         statusController.onLeftClick = { [weak self] in
+            // A click owns the panel from then on, so hover stops closing it.
+            PanelHoverCoordinator.shared.panelTakenOverByClick()
             self?.captureStatusClick()
             self?.toggleMainPopover()
         }
+        statusController.onHoverEnter = { PanelHoverCoordinator.shared.iconEntered() }
+        statusController.onHoverExit = { PanelHoverCoordinator.shared.iconExited() }
+        configurePanelHover()
         statusController.onRightClick = { [weak self] button in
             if AppFeature.keepAwake.isAvailable
                 && UserDefaults.standard.bool(forKey: DefaultsKey.keepAwakeRightClickToggle) {
@@ -573,6 +578,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             return
         }
         showPopover(anchor: button, anchorRect: anchorRect)
+    }
+
+    /// Hover opening, added by this fork. PanelHoverCoordinator owns the
+    /// timing and the decision; opening and closing the panel stay here.
+    private func configurePanelHover() {
+        let hover = PanelHoverCoordinator.shared
+        hover.panelIsOpen = { [weak self] in self?.popoverIsOpen ?? false }
+        hover.openPanel = { [weak self] in self?.openMainPopoverFromHover() }
+        hover.closePanel = { [weak self] in self?.closePopover(reason: .statusItem) }
+        hover.panelFrame = { [weak self] in
+            guard let self, self.popover.isShown else { return nil }
+            return self.popover.contentViewController?.view.window?.frame
+        }
+    }
+
+    /// The opening half of `toggleMainPopover`, without the toggle: a pointer
+    /// resting on the icon should never close a panel that is already there.
+    private func openMainPopoverFromHover() {
+        guard !popoverIsOpen else { return }
+        if NotchSupport.routesAppPanel(), NotchService.shared.acceptsSystemFeedback {
+            NotchService.shared.openAppPanel()
+            return
+        }
+        activeMetricReading = nil
+        MenuPanelFocus.shared.showNormalPanel()
+        togglePopover(anchorRect: statusController?.mainItemAnchorRect())
     }
 
     private func toggleMainPopover() {

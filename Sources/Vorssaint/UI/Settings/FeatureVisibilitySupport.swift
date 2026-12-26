@@ -10,12 +10,17 @@ enum SettingsPage: Hashable {
     case general, features, energy, monitor
     case mouse, switcher, dock, keyDebounce, superKey, cutPaste, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, killProcess, portManager, notch, notchMascot
     case shortcuts, advanced, about, releaseNotes, support
+    /// Added by this fork: its own settings, kept out of upstream's pages.
+    case customFeatures
 }
 
 /// Stable, non-localized identities for destinations inside shared Settings
 /// pages. Raw values may be persisted or used by UI identifiers, so cases can
 /// be added but never renamed.
 enum SettingsSectionAnchor: String, CaseIterable, Hashable {
+    /// Added by this fork: one anchor per feature it adds, each a row under
+    /// the Custom Features section.
+    case customHover
     case panelConfiguration
     case mixer
     case audioPriority
@@ -85,6 +90,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
         case .keyboardBrightnessShortcuts: return .shortcuts
         case .fanControl, .monitorAlerts: return .monitor
         case .windowMaximizer: return .windowLayout
+        case .customHover: return .customFeatures
         }
     }
 }
@@ -490,7 +496,7 @@ enum FeatureVisibilitySupport {
         case .notchMascot: return [.notchMascot]
         case .radialMenu: return [.radialMenu]
         case .commandBar: return [.commandBar]
-        case .general, .features, .shortcuts, .advanced, .about, .releaseNotes, .support:
+        case .general, .features, .shortcuts, .advanced, .about, .releaseNotes, .support, .customFeatures:
             return []
         }
     }

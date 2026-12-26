@@ -8,6 +8,12 @@ import Combine
 /// title and the tooltip. Click handling is delegated back to the AppDelegate.
 final class StatusItemController {
     var onLeftClick: (() -> Void)?
+    /// The pointer reached the main menu bar item. Added by this fork for the
+    /// hover behaviour; the dwell and the decision to open live in
+    /// PanelHoverCoordinator, not here.
+    var onHoverEnter: (() -> Void)?
+    /// The pointer left the main menu bar item.
+    var onHoverExit: (() -> Void)?
     /// Receives the button that was clicked, so a menu can open from it
     /// while the main item is out of the bar.
     var onRightClick: ((NSStatusBarButton?) -> Void)?
@@ -29,6 +35,7 @@ final class StatusItemController {
     private var combinedMetricHitRuns: [CombinedMetricHitRun] = []
     private var cancellables = Set<AnyCancellable>()
     private var titleTimer: Timer?
+    private let hoverTracker = StatusItemHoverTracker()
     private var defaultsObserver: NSObjectProtocol?
     /// Last combination applied by updateIconAppearance, so refresh ticks
     /// don't re-render an unchanged icon every 2 seconds.
@@ -169,6 +176,9 @@ final class StatusItemController {
             button.target = self
             button.action = #selector(clicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            hoverTracker.onEnter = { [weak self] in self?.onHoverEnter?() }
+            hoverTracker.onExit = { [weak self] in self?.onHoverExit?() }
+            hoverTracker.install(in: button)
         }
         refresh()
         syncMonitorMode()
