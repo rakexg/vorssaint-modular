@@ -16,6 +16,11 @@ final class PanelInteractionState {
     /// Nil while the panel shows its own lists.
     var hostedSettingsPage: SettingsPage?
 
+    /// Added by this fork: a tool is showing in the panel beside the main one.
+    /// Clicks land in a window of ours that the dismissal monitors would
+    /// otherwise read as outside the panel.
+    var sideToolIsShowing = false
+
     /// A SwiftUI alert or confirmation dialog is presented from the popover.
     /// Closing its parent window underneath the presentation can leave AppKit's
     /// modal state orphaned and make the next panel unresponsive.
@@ -26,6 +31,7 @@ final class PanelInteractionState {
     /// and operations stay protected even after the user switches panel tabs.
     var preventsPopoverDismissal: Bool {
         viewKeepsPopoverOpen
+            || sideToolIsShowing
             || isPresentingPopoverModal
             || AirPlayRouteManager.isPresentingPicker
             || HomebrewManager.shared.operationStatus?.isActive == true

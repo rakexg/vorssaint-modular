@@ -93,6 +93,8 @@ struct MenuPanelView: View {
     @State private var selectedSection: PanelSectionID = PanelLayout.order.first ?? .keepAwake
     @State private var selectedMetric: MetricDetailKind?
     @FocusState private var focusedSection: PanelSectionID?
+    /// Added by this fork: the section switch a hovered icon is waiting on.
+    @State private var sectionHoverWork: DispatchWorkItem?
 
     /// Cap the panel to the usable screen height so it never overflows the menu
     /// bar; taller content scrolls inside. Measured against the display the
@@ -117,6 +119,9 @@ struct MenuPanelView: View {
                 navigablePanel
             }
         }
+        // Added by this fork: a hover opened panel stays while the pointer is
+        // inside it, and starts closing once the pointer is out of both.
+        .onHover { PanelHoverCoordinator.shared.panelHover($0) }
         .onAppear {
             applyFocus(panelFocus.request)
             KeepAwakeManager.shared.refreshPasswordlessStatus()
@@ -126,6 +131,9 @@ struct MenuPanelView: View {
             syncMonitorSampling()
         }
         .onDisappear {
+            // Added by this fork: the panel has gone, so the hover state and
+            // anything it opened beside the panel go with it.
+            PanelHoverCoordinator.shared.panelClosed()
             if !panelFocus.isSwitchingMetricAnchor {
                 SystemMonitor.shared.setMenuPanelNeeds(.none)
             }
@@ -369,6 +377,26 @@ struct MenuPanelView: View {
         return PanelLayout.isVisibleInPanel(id)
     }
 
+    /// Selects a section the pointer has rested on, added by this fork.
+    /// The wait is what makes the row usable: moving to the far icon drags the
+    /// pointer across every icon in between, and each one would otherwise be
+    /// shown on the way past. A delay of 0 leaves the icons click only, as
+    /// upstream has them.
+    private func hoverSection(_ id: PanelSectionID, isInside: Bool) {
+        sectionHoverWork?.cancel()
+        sectionHoverWork = nil
+        let delay = CustomFeaturesSupport.sectionDelay()
+        guard isInside, delay > CustomFeaturesSupport.disabled, activeSection != id else { return }
+        let work = DispatchWorkItem {
+            guard isSectionVisible(id) else { return }
+            selectedSection = id
+            focusedSection = id
+        }
+        sectionHoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + CustomFeaturesSupport.seconds(delay),
+                                      execute: work)
+    }
+
     private var sectionNavigation: some View {
         HStack(spacing: 2) {
             ForEach(visibleSections) { id in
@@ -391,6 +419,7 @@ struct MenuPanelView: View {
                         .fill(isActive ? navigationActiveFill : Color.clear)
                 )
                 .help(id.title(l10n.s))
+                .onHover { hovering in hoverSection(id, isInside: hovering) }
                 // Icon-only tabs: VoiceOver reads the section name, not the
                 // symbol's, and hears which one is showing.
                 .accessibilityLabel(id.title(l10n.s))
@@ -587,6 +616,32 @@ private enum UtilityPanelItem: String, PanelOrderItem, Identifiable {
     }
 }
 
+/// Added by this fork. Which of the two groups a row is in, declared once
+/// and nowhere else: a row added later will not compile until it says.
+/// Kept out of the enum body because the test harness copies that verbatim.
+extension UtilityPanelItem {
+    /// The tool this row shows in the panel, or nil when the row closes the
+    /// panel and performs an action instead. Group A and group B.
+    var hoverTool: PanelTool? {
+        switch self {
+        case .appUpdates: return .appUpdates
+        case .cleaner: return .cleaner
+        case .homebrew: return .homebrew
+        case .media: return .media
+        case .clipboard: return .clipboard
+        case .windowLayout: return .windowLayout
+        case .uninstaller: return .uninstaller
+        case .cleanURL: return .cleanURL
+        case .portManager: return .portManager
+        // These close the panel and then act, or open a window of their own.
+        // Nothing is shown in the panel, so there is nothing to hover.
+        case .screenshot, .quickLauncher, .cleaning, .screenOCR, .colorPicker,
+             .cameraPreview, .scratchpad, .commandBar, .screenRecorder:
+            return nil
+        }
+    }
+}
+
 struct UtilitiesSection: View {
     let mediaHost: MediaWorkspaceHost
     @ObservedObject private var l10n = L10n.shared
@@ -686,6 +741,14 @@ struct UtilitiesSection: View {
                                          order: itemOrderBinding,
                                          dragging: $draggingItem) {
                         itemView(item, editing: editing)
+                            // Added by this fork. A row that hosts a tool shows
+                            // it beside the panel on hover and keeps its arrow;
+                            // a row that just does a job has neither.
+                            .environment(\.utilityRowShowsDisclosure, item.hoverTool != nil)
+                            .onHover { hovering in
+                                guard !editing, let tool = item.hoverTool else { return }
+                                PanelHoverCoordinator.shared.rowHover(tool, isInside: hovering)
+                            }
                     }
                 }
             }
@@ -2091,6 +2154,9 @@ struct UtilityActionButton: View {
     /// The feature's enabled global shortcut, shown as a quiet key hint so
     /// the panel row doubles as a reminder that the keyboard path exists.
     var shortcutHint: String? = nil
+    /// Added by this fork: rows that only perform an action carry no arrow,
+    /// because there is nothing to open. Set where the rows are built.
+    @Environment(\.utilityRowShowsDisclosure) private var showsDisclosure
     var accessoryTitle: String? = nil
     var accessorySystemImage: String? = nil
     var accessoryAction: (() -> Void)? = nil
@@ -2205,7 +2271,7 @@ struct UtilityActionButton: View {
                                 .fill(Color.primary.opacity(0.06))
                         )
                 }
-                if showChevron {
+                if showChevron, showsDisclosure {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.tertiary)

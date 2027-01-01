@@ -2420,6 +2420,9 @@ enum FeatureCatalogTests {
                 == Set(SettingsSectionAnchor.allCases).subtracting([
                     .panelConfiguration, .keyboardBrightnessShortcuts, .monitorAlerts, .screenshotScrolling,
                     .screenQR,
+                    // Added by this fork: a row of the Custom Features section,
+                    // which belongs to no feature in the hub.
+                    .customHover,
                 ])
                 && SettingsSectionAnchor.panelConfiguration.page == .general
                 && SettingsSectionAnchor.keyboardBrightnessShortcuts.page == .shortcuts

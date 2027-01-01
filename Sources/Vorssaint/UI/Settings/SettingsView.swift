@@ -587,6 +587,7 @@ struct SettingsView: View {
                 GeneralSettings()
             }
         case .features: FeatureHubSettings()
+        case .customFeatures: CustomFeaturesSettings(anchor: router.destination.sectionAnchor)
         case .textSnippets: TextSnippetsSettings()
         case .notch: NotchSettings()
         case .notchMascot: NotchMascotSettings()
