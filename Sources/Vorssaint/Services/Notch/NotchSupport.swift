@@ -1383,7 +1383,10 @@ enum NotchQuickAccessSide: String, CaseIterable, Codable {
 }
 
 enum NotchQuickAction: Hashable, Identifiable {
-    case explore, settings, pin, module(NotchModule), control(NotchControlItem)
+    // `tool` is this fork's: a utility from the Tools page as a button. Its
+    // identity and availability are in `IslandTool`, its name, symbol and
+    // behaviour in `IslandToolActions`.
+    case explore, settings, pin, module(NotchModule), control(NotchControlItem), tool(IslandTool)
 
     var id: String {
         switch self {
@@ -1392,6 +1395,7 @@ enum NotchQuickAction: Hashable, Identifiable {
         case .pin: return "pin"
         case .module(let module): return module.rawValue
         case .control(let item): return "control." + item.rawValue
+        case .tool(let item): return "tool." + item.rawValue
         }
     }
 
@@ -1403,6 +1407,8 @@ enum NotchQuickAction: Hashable, Identifiable {
         default:
             if id.hasPrefix("control."), let item = NotchControlItem(rawValue: String(id.dropFirst(8))) {
                 self = .control(item)
+            } else if id.hasPrefix("tool."), let item = IslandTool(rawValue: String(id.dropFirst(5))) {
+                self = .tool(item)
             } else if let module = NotchModule(rawValue: id) { self = .module(module) }
             else { return nil }
         }
@@ -1411,12 +1417,14 @@ enum NotchQuickAction: Hashable, Identifiable {
     static var optionalActions: [Self] {
         [.explore, .settings, .pin] + NotchModule.allCases.map(Self.module)
             + NotchControlItem.allCases.filter { !$0.isLevel }.map(Self.control)
+            + IslandTool.allCases.map(Self.tool)
     }
 
     func isAvailable(in defaults: UserDefaults = .standard) -> Bool {
         switch self {
         case .module(let module): return NotchSupport.modules(in: defaults).contains(module)
         case .control(let item): return item.isAvailable(in: defaults)
+        case .tool(let item): return item.isAvailable(in: defaults)
         default: return true
         }
     }
@@ -1441,7 +1449,11 @@ struct NotchQuickButton: Codable, Equatable, Identifiable {
 struct NotchQuickAccessConfiguration: Equatable, Codable {
     var buttons: [NotchQuickButton]
     private var version = 1
-    static let maximumPerSide = 3
+    // Raised from 3 by this fork. Six buttons span 314 points against a
+    // default island body of 480, so a full side fits the usual island and
+    // overflows only a short page. `NotchQuickAccessLayout` reads this, so
+    // the hover corridor covers every button rather than the first three.
+    static let maximumPerSide = 6
     static let initial = Self(buttons: [
         NotchQuickButton(id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, action: .explore, side: .left),
         NotchQuickButton(id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!, action: .module(.timer), side: .left),
@@ -1581,7 +1593,8 @@ enum NotchQuickAccessLayout {
                           side: NotchQuickAccessSide) -> CGRect {
         guard count > 0 else { return .null }
         let first = center(index: 0, progress: 1, edge: edge, top: top, side: side)
-        let last = center(index: min(3, count) - 1, progress: 1, edge: edge, top: top, side: side)
+        let last = center(index: min(NotchQuickAccessConfiguration.maximumPerSide, count) - 1,
+                          progress: 1, edge: edge, top: top, side: side)
         let radius = diameter / 2
         if side == .bottom {
             return CGRect(x: first.x - radius, y: edge, width: last.x - first.x + diameter,
@@ -1613,7 +1626,7 @@ enum NotchQuickAccessLayout {
 
     static func hitTest(_ point: CGPoint, count: Int, edge: CGFloat, top: CGFloat,
                         side: NotchQuickAccessSide) -> Bool {
-        (0..<max(0, min(3, count))).contains { index in
+        (0..<max(0, min(NotchQuickAccessConfiguration.maximumPerSide, count))).contains { index in
             let center = center(index: index, progress: 1, edge: edge, top: top, side: side)
             return hypot(point.x - center.x, point.y - center.y) <= diameter / 2
         }

@@ -382,6 +382,8 @@ struct NotchActionChooser: View {
                     }
                     group(editor.sectionActions, actions: [.explore, .settings] + NotchModule.allCases.map(NotchQuickAction.module))
                     group(editor.quickActions, actions: [.pin] + NotchControlItem.allCases.filter { !$0.isLevel }.map(NotchQuickAction.control))
+                    // Added by this fork: the Tools page utilities.
+                    group(FeatureStrings.notch(l10n.language).tools, actions: IslandTool.allCases.map(NotchQuickAction.tool))
                 }.padding(2)
             }.frame(height: 200)
         }.padding(title.isEmpty ? 0 : 16).frame(width: title.isEmpty ? nil : 340)

@@ -2535,12 +2535,18 @@ enum NotchTests {
         defaults.set("music", forKey: DefaultsKey.notchHiddenModules)
         suite.expect(NotchQuickAccessConfiguration.current(in: defaults).actions == [.explore, .module(.timer), .settings, .module(.mixer)],
                "a section switched off takes its button out of the island")
-        var held = NotchQuickAccessConfiguration(side: .left, actions: [.explore, .module(.music), .settings])
+        // A side filled to the cap, music among them, since a hidden button
+        // still holds its place. Padded from the cap so the side is full
+        // whatever that cap is.
+        let filledSide: [NotchQuickAction] = [.explore, .module(.music), .settings]
+               + Array(repeating: NotchQuickAction.pin,
+                       count: max(0, NotchQuickAccessConfiguration.maximumPerSide - 3))
+        var held = NotchQuickAccessConfiguration(side: .left, actions: filledSide)
         let incoming = NotchQuickButton(action: .control(.panel), side: .right)
         held.buttons.append(incoming)
         held.move(incoming.id, to: .left)
         suite.expect(!held.hasRoom(on: .left) && held.buttons.first(where: { $0.id == incoming.id })?.side == .right
-               && held.buttons.filter { $0.side == .left }.compactMap(\.action) == [.explore, .module(.music), .settings],
+               && held.buttons.filter { $0.side == .left }.compactMap(\.action) == filledSide,
                "a hidden button keeps its place, so a side it fills takes no other")
         var reordered = NotchQuickAccessConfiguration(side: .left, actions: [.explore, .module(.music), .settings])
         let ids = reordered.buttons.map(\.id)
@@ -3100,9 +3106,11 @@ enum NotchTests {
         suite.expect(layout.buttons.first(where: { $0.id == placements[0].id })?.side == .bottom
                && layout.buttons.filter { $0.side == .bottom }.map(\.id) == [placements[0].id, placements[2].id],
                "moving a button preserves its identity and inserts it in the chosen order")
-        let crowded = NotchQuickAccessConfiguration(buttons: (0..<12).map { _ in NotchQuickButton(action: .settings, side: .bottom) })
+        let crowded = NotchQuickAccessConfiguration(buttons: (0..<(NotchQuickAccessConfiguration.maximumPerSide * 2))
+               .map { _ in NotchQuickButton(action: .settings, side: .bottom) })
         defaults.set(crowded.encoded, forKey: DefaultsKey.notchQuickAccessLayout)
-        suite.expect(crowded.sanitized().buttons.count == 3 && NotchQuickAccessConfiguration.current(in: defaults).buttons.count == 3,
+        suite.expect(crowded.sanitized().buttons.count == NotchQuickAccessConfiguration.maximumPerSide
+               && NotchQuickAccessConfiguration.current(in: defaults).buttons.count == NotchQuickAccessConfiguration.maximumPerSide,
                "restored layouts cannot overfill an edge")
         var invalidButton = NotchQuickButton(action: .settings, side: .left, label: "  Name\nwith line  ")
         invalidButton.actionID = "unrecognized-action"

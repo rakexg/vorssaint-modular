@@ -2103,6 +2103,8 @@ final class NotchService: ObservableObject {
         case .settings: openSettings()
         case .pin: pinned.toggle()
         case .module(let module): select(module)
+        // Added by this fork: a utility from the Tools page as a button.
+        case .tool(let item): IslandToolActions.run(item, service: self)
         case .control(let item):
             switch item {
             case .keepAwake: KeepAwakeManager.shared.toggle()
