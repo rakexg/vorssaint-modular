@@ -1063,6 +1063,7 @@ enum DefaultsKey {
     static let customSectionHoverDelay = "customSectionHoverDelay" // pointer rests on a section icon, section switches
     static let customRowHoverDelay = "customRowHoverDelay"         // pointer rests on a utility row, its tool opens beside the panel
     static let customPanelCloseDelay = "customPanelCloseDelay"     // pointer leaves a hover opened panel, panel closes
+    static let customIslandHoverDelay = "customIslandHoverDelay"   // pointer rests on an island button or section tile, it acts
 
     /// Features hub availability layer, one key per AppFeature raw value.
     /// Registered true: unavailable features vanish from every surface and
@@ -2133,6 +2134,7 @@ enum Defaults {
         DefaultsKey.customSectionHoverDelay: CustomFeaturesSupport.defaultSectionDelay,
         DefaultsKey.customRowHoverDelay: CustomFeaturesSupport.defaultRowDelay,
         DefaultsKey.customPanelCloseDelay: CustomFeaturesSupport.defaultPanelCloseDelay,
+        DefaultsKey.customIslandHoverDelay: CustomFeaturesSupport.defaultIslandHoverDelay,
     ]
 
     static func register(in defaults: UserDefaults = .standard) {

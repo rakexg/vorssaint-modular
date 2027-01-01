@@ -155,6 +155,9 @@ struct NotchQuickAccessView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: NotchQuickAccessLayout.diameter / 2))
+        // Added by this fork: resting on a button that opens something runs it,
+        // so the click is left for the page it opened.
+        .onHover { IslandHoverCoordinator.shared.buttonHover(action, service: service, isInside: $0) }
         .help(warning ?? title)
         .accessibilityLabel(title)
         .accessibilityValue(warning ?? "")

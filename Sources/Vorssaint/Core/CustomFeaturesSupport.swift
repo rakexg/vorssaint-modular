@@ -21,6 +21,12 @@ enum CustomFeaturesSupport {
     static let defaultRowDelay: Double = 120
     /// Wait this long after the pointer leaves before a hover opened panel closes.
     static let defaultPanelCloseDelay: Double = 500
+    /// Rest this long on one of the island's floating buttons, or on a tile in
+    /// its explore grid, before it does what a click on it does. Much longer
+    /// than the panel's rows: the buttons ring the island and the tiles fill
+    /// it, so the pointer crosses several of them on its way to the one it
+    /// wants, and it also crosses them on its way out of the island.
+    static let defaultIslandHoverDelay: Double = 500
 
     /// Off.
     static let disabled: Double = 0
@@ -62,5 +68,9 @@ enum CustomFeaturesSupport {
 
     static func panelCloseDelay(in defaults: UserDefaults = .standard) -> Double {
         delay(DefaultsKey.customPanelCloseDelay, default: defaultPanelCloseDelay, in: defaults)
+    }
+
+    static func islandHoverDelay(in defaults: UserDefaults = .standard) -> Double {
+        delay(DefaultsKey.customIslandHoverDelay, default: defaultIslandHoverDelay, in: defaults)
     }
 }

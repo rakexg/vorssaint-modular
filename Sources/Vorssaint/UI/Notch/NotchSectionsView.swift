@@ -139,6 +139,9 @@ struct NotchSectionsView: View {
             .contentShape(shape)
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 16, lifts: false))
+        // Added by this fork: resting on a tile opens its section. A row that
+        // has stepped away takes no clicks, so it takes no hover either.
+        .onHover { IslandHoverCoordinator.shared.sectionHover(module, service: service, isInside: $0 && visible) }
         .accessibilityLabel(module.title(l10n.language))
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityIdentifier("notch.module.\(module.rawValue)")

@@ -2083,6 +2083,19 @@ final class NotchService: ObservableObject {
         return true
     }
 
+    /// Added by this fork: run a navigation the pointer asked for by resting
+    /// on a floating button or a section tile.
+    ///
+    /// `open` hands the island to the keyboard as a click does, which clears
+    /// `openedByHover` and leaves an island that no longer closes when the
+    /// pointer leaves. Hover is not a click, so the ownership is put back.
+    /// A real click still takes the island, exactly as upstream has it.
+    func activateHoverAction(_ body: () -> Void) {
+        let hoverOwned = openedByHover
+        body()
+        if hoverOwned { openedByHover = true }
+    }
+
     func activateQuickAction(_ action: NotchQuickAction) {
         guard NotchSupport.isEnabled(), action.isAvailable() else { return }
         switch action {
