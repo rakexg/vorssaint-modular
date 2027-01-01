@@ -35,12 +35,20 @@ struct CustomFeaturesSettings: View {
         static let restore = "Restore defaults"
         static let restoreCaption =
             "Back to 250 ms for the icon, 120 ms for the section row, 120 ms for the utility rows and 500 ms for closing."
+
+        static let islandSection = "Dynamic island hover"
+        static let islandTitle = "Act on a button or a section the pointer rests on"
+        static let islandCaption =
+            "Covers the floating buttons around the open island and the tiles in its explore grid. Only the ones that open or switch something: resting on Volume mixer shows the mixer, so the click is left for the slider. Pin, Keep awake, Microphone, Screenshot, Screen recording, Settings and the command bar still need a click, because hovering past them should not mute a microphone or start a recording. 0 switches this off and everything opens on a click, as upstream has it."
+        static let islandRestore = "Restore default"
+        static let islandRestoreCaption = "Back to 500 ms."
     }
 
     @AppStorage(DefaultsKey.customPanelOpenDelay) private var openDelay = CustomFeaturesSupport.defaultPanelOpenDelay
     @AppStorage(DefaultsKey.customSectionHoverDelay) private var sectionDelay = CustomFeaturesSupport.defaultSectionDelay
     @AppStorage(DefaultsKey.customRowHoverDelay) private var rowDelay = CustomFeaturesSupport.defaultRowDelay
     @AppStorage(DefaultsKey.customPanelCloseDelay) private var closeDelay = CustomFeaturesSupport.defaultPanelCloseDelay
+    @AppStorage(DefaultsKey.customIslandHoverDelay) private var islandDelay = CustomFeaturesSupport.defaultIslandHoverDelay
 
     var body: some View {
         Form {
@@ -61,6 +69,13 @@ struct CustomFeaturesSettings: View {
                     closeDelay = CustomFeaturesSupport.defaultPanelCloseDelay
                 }
                 SwiftUI.Text(Text.restoreCaption).font(.caption).foregroundStyle(.secondary)
+            }
+            Section(Text.islandSection) {
+                delayRow(Text.islandTitle, caption: Text.islandCaption,
+                         value: $islandDelay, default: CustomFeaturesSupport.defaultIslandHoverDelay)
+                SwiftUI.Text(Text.range).font(.caption).foregroundStyle(.secondary)
+                Button(Text.islandRestore) { islandDelay = CustomFeaturesSupport.defaultIslandHoverDelay }
+                SwiftUI.Text(Text.islandRestoreCaption).font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
