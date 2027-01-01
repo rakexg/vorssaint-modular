@@ -272,6 +272,7 @@ extension NotchQuickAction {
         case .pin: return "pin"
         case .module(let module): return module.symbol
         case .control(let item): return item.symbol
+        case .tool(let item): return IslandToolActions.symbol(item)
         }
     }
 
@@ -282,6 +283,7 @@ extension NotchQuickAction {
         case .pin: return FeatureStrings.notch(l10n.language).pin
         case .module(let module): return module.title(l10n.language)
         case .control(let item): return item.title(l10n)
+        case .tool(let item): return IslandToolActions.title(item, l10n)
         }
     }
 }

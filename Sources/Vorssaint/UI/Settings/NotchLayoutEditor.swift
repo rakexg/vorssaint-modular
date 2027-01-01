@@ -175,12 +175,22 @@ struct NotchLayoutEditor: View {
     }
 
     /// Buttons float clear of the silhouette, as the real ones do.
+    ///
+    /// A side column is centred on the silhouette and never starts above the
+    /// usual top inset, the shape `NotchQuickAccessLayout.placements` gives
+    /// the real ones. Stacking from a fixed top instead ran the column off
+    /// the bottom of the drawing once a side held more than three.
     private func point(_ index: Int, count: Int, side: NotchQuickAccessSide, island: CGRect) -> CGPoint {
         let slots = max(1, count)
+        let spacing: CGFloat = 40
+        let half = CGFloat(slots - 1) / 2 * spacing
         switch side {
-        case .left: return CGPoint(x: island.minX - 18, y: island.minY + 30 + CGFloat(index) * 40)
-        case .right: return CGPoint(x: island.maxX + 18, y: island.minY + 30 + CGFloat(index) * 40)
-        case .bottom: return CGPoint(x: island.midX + (CGFloat(index) - CGFloat(slots - 1) / 2) * 40, y: island.maxY + 24)
+        case .left, .right:
+            let top = max(island.minY + 30, island.midY - half)
+            return CGPoint(x: side == .left ? island.minX - 18 : island.maxX + 18,
+                           y: top + CGFloat(index) * spacing)
+        case .bottom:
+            return CGPoint(x: island.midX - half + CGFloat(index) * spacing, y: island.maxY + 24)
         }
     }
 
@@ -382,6 +392,8 @@ struct NotchActionChooser: View {
                     }
                     group(editor.sectionActions, actions: [.explore, .settings] + NotchModule.allCases.map(NotchQuickAction.module))
                     group(editor.quickActions, actions: [.pin] + NotchControlItem.allCases.filter { !$0.isLevel }.map(NotchQuickAction.control))
+                    // Added by this fork: the Tools page utilities.
+                    group(FeatureStrings.notch(l10n.language).tools, actions: IslandTool.allCases.map(NotchQuickAction.tool))
                 }.padding(2)
             }.frame(height: 200)
         }.padding(title.isEmpty ? 0 : 16).frame(width: title.isEmpty ? nil : 340)

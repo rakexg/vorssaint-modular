@@ -46,6 +46,9 @@ final class IslandHoverCoordinator {
         case .explore: return true
         case .settings, .pin: return false
         case .module: return true
+        // A tool answers for itself: only the ones that open a page inside
+        // the island. See `IslandTool.actsOnHover`.
+        case .tool(let item): return item.actsOnHover
         case .control(let item):
             switch item {
             case .keepAwake, .microphone, .screenshot, .recording, .commandBar: return false
